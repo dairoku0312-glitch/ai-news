@@ -543,6 +543,15 @@ def summarize(api_key, title, source, body):
 
 def main():
     data = load_data()
+    # 多重起動ガード：当日分が既に保存済みなら何もせず正常終了する。
+    # スケジュールを複数回仕掛けても、実際に収集・要約するのは最初の成功分だけ。
+    # 失敗した場合は当日分のエントリが無いので、次の起動で再試行される。
+    today_str = now_jst().strftime("%Y-%m-%d")
+    for day in data.get("days", []):
+        if day.get("date") == today_str and day.get("items"):
+            print(f"[skip] {today_str} 分は既に保存済みのため終了します"
+                  "（多重起動ガード）")
+            return 0
     existing_urls = set()
     for day in data.get("days", []):
         for item in day.get("items", []):
